@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HSN · Holy Scriptures Navigation</title>
+  <meta name="description" content="Étude de la Bible : carte, frise, généalogie et écritures.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f9f9f7">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d0d0d">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #f9f9f7; }
+    @media (prefers-color-scheme: dark) { html, body { background: #0d0d0d; } }
+    iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+  </style>
+</head>
+<body>
+  <iframe id="app" title="HSN · Holy Scriptures Navigation" allow="fullscreen; clipboard-read; clipboard-write"></iframe>
+  <script>
+    // Coquille installable : l'app Apps Script (déploiement /exec) en pleine page, avec la session Google de Chrome (accès "moi seul").
+    // Les paramètres de l'adresse (?v=map, ?v=scripture...) sont transmis à l'app.
+    var APP = 'https://script.google.com/macros/s/AKfycbyfW36TLQ_zLLUTwzzfxk4HpThrKAY0ucE4PCDRnfosTCKWYi_B9bPZyRcU_gdGize9/exec';
+    document.getElementById('app').src = APP + location.search;
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+    // Repère pour vérifier que Chrome propose l'installation (aucun effet sur l'app).
+    window.addEventListener('beforeinstallprompt', function () { window.hsnInstallable = true; });
+  </script>
+</body>
+</html>
