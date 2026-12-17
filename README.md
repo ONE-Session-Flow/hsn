@@ -7,6 +7,6 @@ reste vide.
 - `index.html` : l'app en pleine page, dans un cadre ; les paramètres de l'adresse (`?v=map`...) lui sont transmis.
 - `manifest.webmanifest` : nom, icônes, affichage plein écran.
 - `sw.js` : garde la page et les icônes pour un lancement rapide ; l'app passe toujours par le réseau.
-- `icons/` : icône ronde ou carrée (arc de citation au-dessus de "HSN").
+- `icons/` : Bible ouverte et globe, en carré arrondi et en version ronde (source `icon.svg`).
 
 Installer : ouvrir la page dans Chrome sur Android, menu ⋮, "Installer l'application".
