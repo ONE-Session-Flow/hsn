@@ -21,17 +21,95 @@
     .splash img { border-radius: 22px; animation: pulse 1.6s ease-in-out infinite; }
     @keyframes pulse { 50% { opacity: .55; transform: scale(.96); } }
     @media (prefers-color-scheme: dark) { .splash { color: #a3a39b; } }
-    @media (prefers-reduced-motion: reduce) { .splash img { animation: none; } }
+    /* Aide : par-dessus le cadre quand l'app ne s'est pas signalée (mauvais compte Google, réseau). */
+    .help { position: fixed; inset: 0; z-index: 2; display: grid; place-content: center; padding: 24px;
+      background: #f9f9f7; color: #1d1d1b; font: 400 15px/1.5 system-ui, sans-serif;
+      opacity: 0; visibility: hidden; transition: opacity .25s ease, visibility 0s linear .25s; }
+    .help.on { opacity: 1; visibility: visible; transition: opacity .25s ease; }
+    .help-box { max-width: 360px; display: grid; justify-items: center; gap: 12px; text-align: center; }
+    .help-box img { border-radius: 18px; }
+    .help h1 { margin: 4px 0 0; font-size: 19px; font-weight: 600; }
+    .help p { margin: 0; color: #4d4d48; }
+    .help ol { margin: 0; padding-left: 20px; text-align: left; color: #4d4d48; }
+    .help-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 8px; }
+    .help a, .help button { font: 600 15px/1 system-ui, sans-serif; padding: 12px 18px; border-radius: 999px;
+      border: 1px solid #3377ff; cursor: pointer; text-decoration: none; }
+    .help a { background: #3377ff; color: #fff; }
+    .help button { background: transparent; color: #3377ff; }
+    @media (prefers-color-scheme: dark) {
+      .help { background: #0d0d0d; color: #edede8; }
+      .help p, .help ol { color: #b8b8b0; }
+    }
+    @media (prefers-reduced-motion: reduce) { .splash img { animation: none; } .help, .help.on { transition: none; } }
   </style>
 </head>
 <body>
   <div class="splash" aria-hidden="true"><img src="icons/icon-192.png" alt="" width="96" height="96"><p>Ouverture de HSN…</p></div>
   <iframe id="app" title="HSN · Holy Scriptures Navigation" allow="fullscreen; clipboard-read; clipboard-write"></iframe>
+  <div class="help" id="help" role="alertdialog" aria-labelledby="helpTitle" aria-hidden="true">
+    <div class="help-box">
+      <img src="icons/icon-192.png" alt="" width="64" height="64">
+      <h1 id="helpTitle">HSN ne s'ouvre pas</h1>
+      <p>Google a sans doute ouvert l'app avec un autre de tes comptes, qui n'y a pas accès.</p>
+      <ol>
+        <li>Touche "Ouvrir dans Chrome".</li>
+        <li>Choisis ou ajoute le compte Google qui a accès à HSN, jusqu'à voir l'app.</li>
+        <li>Reviens ici et touche "Réessayer".</li>
+      </ol>
+      <div class="help-acts">
+        <a id="helpOpen" target="_blank" rel="noopener">Ouvrir dans Chrome</a>
+        <button type="button" id="helpRetry">Réessayer</button>
+      </div>
+    </div>
+  </div>
   <script>
-    // Coquille installable : l'app Apps Script (déploiement /exec) en pleine page, avec la session Google de Chrome (accès "moi seul").
+    // Coquille installable : l'app Apps Script (déploiement /exec) en pleine page, avec la session Google de Chrome
+    // (accès "moi seul"). L'adresse du domaine choisit le compte du domaine quand Chrome en tient plusieurs : l'adresse
+    // courte prend le compte par défaut et Google répond "Impossible d'ouvrir le fichier".
     // Les paramètres de l'adresse (?v=map, ?v=scripture...) sont transmis à l'app.
-    var APP = 'https://script.google.com/macros/s/AKfycbyfW36TLQ_zLLUTwzzfxk4HpThrKAY0ucE4PCDRnfosTCKWYi_B9bPZyRcU_gdGize9/exec';
-    document.getElementById('app').src = APP + location.search;
+    var APP = 'https://script.google.com/a/macros/onesession.co/s/AKfycbyfW36TLQ_zLLUTwzzfxk4HpThrKAY0ucE4PCDRnfosTCKWYi_B9bPZyRcU_gdGize9/exec';
+    var frame = document.getElementById('app');
+    var help = document.getElementById('help');
+    var ready = false;
+    var timers = [];
+
+    function showHelp(on) {
+      help.classList.toggle('on', on);
+      help.setAttribute('aria-hidden', on ? 'false' : 'true');
+    }
+    function check() { if (!ready) showHelp(true); }
+    function watch() {
+      timers.forEach(clearTimeout);
+      // Filet : même si le cadre ne signale jamais son chargement.
+      timers = [setTimeout(check, 45000)];
+    }
+    function load() {
+      ready = false;
+      showHelp(false);
+      frame.src = APP + location.search;
+      watch();
+    }
+
+    // L'app envoie { hsn: 'ready' } dès que son code tourne : elle s'est ouverte avec un compte autorisé.
+    window.addEventListener('message', function (event) {
+      if (!/\.googleusercontent\.com$|^https:\/\/script\.google\.com$/.test(event.origin)) return;
+      if (event.data && event.data.hsn === 'ready') {
+        ready = true;
+        timers.forEach(clearTimeout);
+        showHelp(false);
+      }
+    });
+    // Page chargée dans le cadre (l'app ou la page d'erreur de Google) : l'app a quelques secondes pour se signaler.
+    frame.addEventListener('load', function () { if (!ready) timers.push(setTimeout(check, 12000)); });
+
+    document.getElementById('helpOpen').href = APP + location.search;
+    document.getElementById('helpRetry').addEventListener('click', load);
+    // De retour de Chrome après avoir choisi le compte : nouvel essai tout seul.
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible' && help.classList.contains('on')) load();
+    });
+
+    load();
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
     // Repère pour vérifier que Chrome propose l'installation (aucun effet sur l'app).
     window.addEventListener('beforeinstallprompt', function () { window.hsnInstallable = true; });
